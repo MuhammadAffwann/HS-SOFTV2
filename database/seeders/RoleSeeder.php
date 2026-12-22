@@ -13,39 +13,65 @@ class RoleSeeder extends Seeder
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        $domains = ['patient', 'registration', 'clinical', 'billing', 'inpatient', 'pharmacy', 'reporting'];
-        $actions = ['view', 'create', 'update', 'delete'];
-
-        foreach ($domains as $d) {
-            foreach ($actions as $a) {
-                Permission::findOrCreate("$d.$a");
-            }
-        }
-        Permission::findOrCreate('clinical.vitals');
-
-        $matrix = [
-            'admin'       => ['*'],
-            'pendaftaran' => ['patient.*', 'registration.*'],
-            'dokter'      => ['patient.view', 'clinical.*'],
-            'perawat'     => ['patient.view', 'clinical.view', 'clinical.vitals'],
-            'kasir'       => ['billing.*', 'registration.view'],
-            'apoteker'    => ['pharmacy.*', 'clinical.view'],
-            'manajemen'   => ['reporting.*'],
+        $permissions = [
+            'patient.view',
+            'patient.create',
+            'patient.update',
+            'registration.view',
+            'registration.create',
+            'registration.update',
+            'clinical.view',
+            'clinical.create',
+            'clinical.update',
+            'clinical.vitals',
+            'inpatient.view',
+            'inpatient.create',
+            'inpatient.update',
+            'billing.view',
+            'billing.create',
+            'billing.update',
+            'pharmacy.view',
+            'pharmacy.create',
+            'pharmacy.update',
+            'reporting.view',
+            'reporting.export',
+            'user.manage',
         ];
 
-        foreach ($matrix as $roleName => $rules) {
-            $role = Role::findOrCreate($roleName);
+        foreach ($permissions as $permissionName) {
+            Permission::findOrCreate($permissionName, 'web');
+        }
 
-            $perms = Permission::all()->filter(function ($p) use ($rules) {
-                foreach ($rules as $rule) {
-                    if ($rule === '*') return true;
-                    if (str_ends_with($rule, '.*') && str_starts_with($p->name, substr($rule, 0, -1))) return true;
-                    if ($rule === $p->name) return true;
-                }
-                return false;
-            });
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-            $role->syncPermissions($perms);
+        $rolePermissions = [
+            'admin' => $permissions,
+            'pendaftaran' => [
+                'patient.view', 'patient.create', 'patient.update',
+                'registration.view', 'registration.create', 'registration.update',
+            ],
+            'dokter' => [
+                'patient.view', 'clinical.view', 'clinical.create', 'clinical.update', 'clinical.vitals',
+                'inpatient.view', 'inpatient.create', 'inpatient.update',
+            ],
+            'perawat' => [
+                'patient.view', 'clinical.view', 'clinical.vitals',
+                'inpatient.view', 'inpatient.create', 'inpatient.update',
+            ],
+            'kasir' => [
+                'patient.view', 'registration.view',
+                'billing.view', 'billing.create', 'billing.update',
+            ],
+            'apoteker' => [
+                'patient.view', 'clinical.view',
+                'pharmacy.view', 'pharmacy.create', 'pharmacy.update',
+            ],
+            'manajemen' => ['reporting.view', 'reporting.export'],
+        ];
+
+        foreach ($rolePermissions as $roleName => $permissionNames) {
+            $role = Role::findOrCreate($roleName, 'web');
+            $role->syncPermissions($permissionNames);
         }
     }
 }
