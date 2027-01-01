@@ -1,3 +1,5 @@
+Baca docs/KONTEKS.md sebelum mengerjakan apa pun.
+
 <laravel-boost-guidelines>
 === foundation rules ===
 
